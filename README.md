@@ -36,6 +36,37 @@ Each tab has its own "contains" filter. Click a PID to open the graph. Click a p
 
 A script rebuilds the list weekly. The app ships without any list data.
 
+## Screenshots
+
+Host, user and tenant names are redacted.
+
+**Process graph**: the opened process (yellow), its family, a "+" that loads siblings and a "▸3" that shows children, with the side panel on the right.
+![Process graph](docs/screenshots/graph.webp)
+
+**Timeline**: every event of every process in the graph, by type over time.
+![Timeline view](docs/screenshots/timeline.webp)
+
+**Overview**: activity by type and LOL matches by project.
+![Overview tab](docs/screenshots/overview.webp)
+
+**Processes**: command lines with parents; `cmd.exe` is flagged by LOLBAS.
+![Processes tab](docs/screenshots/processes.webp)
+
+**Network**: DNS and connections; a remote-access tool's domains are flagged by LOLRMM.
+![Network tab](docs/screenshots/network.webp)
+
+**Files**: file creates and deletes, filtered to `Temp`.
+![Files tab](docs/screenshots/files.webp)
+
+**Registry**: registry writes, filtered to `RunOnce`.
+![Registry tab](docs/screenshots/registry.webp)
+
+**Injection**: remote threads and process access, with a risk marker.
+![Injection tab](docs/screenshots/injection.webp)
+
+**LOL\***: everything that matched a LOL list, with the entry and a link to it.
+![LOL tab](docs/screenshots/lol.webp)
+
 ## Requirements
 
 - Splunk Enterprise with Classic (Simple XML) dashboards. Built and tested on 10.6; the graph uses a custom JavaScript file, which Splunk Cloud may not allow.
