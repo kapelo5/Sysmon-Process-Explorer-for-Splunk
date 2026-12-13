@@ -1,0 +1,365 @@
+<form version="1.1" theme="dark">
+  <!-- Tabs: one row per tab, shown by the tab_* tokens the link input sets/unsets. Each search has depends= so only
+       the open tab runs. PID columns open process_graph in a new tab; paths/IPs/domains open process_pivot.
+       Needs from this app: macros sysmon_activity, lol_file, lol_domain, lol_dll and lookup lol (exported). -->
+  <label>Sysmon processes</label>
+  <init>
+    <set token="tab_proc">1</set>
+  </init>
+  <fieldset submitButton="false">
+    <input type="time" token="t" searchWhenChanged="true">
+      <label>Time</label>
+      <default><earliest>-4h</earliest><latest>now</latest></default>
+    </input>
+    <input type="text" token="host" searchWhenChanged="true">
+      <label>Host (exact name)</label>
+      <!-- checked by the sysmon_host macro (macros.conf): wildcards are refused there -->
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <input type="link" token="tab" id="tabs" searchWhenChanged="true">
+        <label></label>
+        <choice value="ov">Overview</choice>
+        <choice value="proc">Processes</choice>
+        <choice value="net">Network</choice>
+        <choice value="files">Files</choice>
+        <choice value="dlls">DLLs</choice>
+        <choice value="reg">Registry</choice>
+        <choice value="inj">Injection</choice>
+        <choice value="lol">LOL*</choice>
+        <default>proc</default>
+        <change>
+          <condition value="ov">
+            <set token="tab_ov">1</set>
+            <unset token="tab_proc"></unset>
+            <unset token="tab_net"></unset>
+            <unset token="tab_files"></unset>
+            <unset token="tab_dlls"></unset>
+            <unset token="tab_reg"></unset>
+            <unset token="tab_inj"></unset>
+            <unset token="tab_lol"></unset>
+          </condition>
+          <condition value="proc">
+            <unset token="tab_ov"></unset>
+            <set token="tab_proc">1</set>
+            <unset token="tab_net"></unset>
+            <unset token="tab_files"></unset>
+            <unset token="tab_dlls"></unset>
+            <unset token="tab_reg"></unset>
+            <unset token="tab_inj"></unset>
+            <unset token="tab_lol"></unset>
+          </condition>
+          <condition value="net">
+            <unset token="tab_ov"></unset>
+            <unset token="tab_proc"></unset>
+            <set token="tab_net">1</set>
+            <unset token="tab_files"></unset>
+            <unset token="tab_dlls"></unset>
+            <unset token="tab_reg"></unset>
+            <unset token="tab_inj"></unset>
+            <unset token="tab_lol"></unset>
+          </condition>
+          <condition value="files">
+            <unset token="tab_ov"></unset>
+            <unset token="tab_proc"></unset>
+            <unset token="tab_net"></unset>
+            <set token="tab_files">1</set>
+            <unset token="tab_dlls"></unset>
+            <unset token="tab_reg"></unset>
+            <unset token="tab_inj"></unset>
+            <unset token="tab_lol"></unset>
+          </condition>
+          <condition value="dlls">
+            <unset token="tab_ov"></unset>
+            <unset token="tab_proc"></unset>
+            <unset token="tab_net"></unset>
+            <unset token="tab_files"></unset>
+            <set token="tab_dlls">1</set>
+            <unset token="tab_reg"></unset>
+            <unset token="tab_inj"></unset>
+            <unset token="tab_lol"></unset>
+          </condition>
+          <condition value="reg">
+            <unset token="tab_ov"></unset>
+            <unset token="tab_proc"></unset>
+            <unset token="tab_net"></unset>
+            <unset token="tab_files"></unset>
+            <unset token="tab_dlls"></unset>
+            <set token="tab_reg">1</set>
+            <unset token="tab_inj"></unset>
+            <unset token="tab_lol"></unset>
+          </condition>
+          <condition value="inj">
+            <unset token="tab_ov"></unset>
+            <unset token="tab_proc"></unset>
+            <unset token="tab_net"></unset>
+            <unset token="tab_files"></unset>
+            <unset token="tab_dlls"></unset>
+            <unset token="tab_reg"></unset>
+            <set token="tab_inj">1</set>
+            <unset token="tab_lol"></unset>
+          </condition>
+          <condition value="lol">
+            <unset token="tab_ov"></unset>
+            <unset token="tab_proc"></unset>
+            <unset token="tab_net"></unset>
+            <unset token="tab_files"></unset>
+            <unset token="tab_dlls"></unset>
+            <unset token="tab_reg"></unset>
+            <unset token="tab_inj"></unset>
+            <set token="tab_lol">1</set>
+          </condition>
+        </change>
+      </input>
+      <html>
+        <style>#tabs{width:auto!important;max-width:none!important;float:none!important} #tabs div{flex-wrap:nowrap!important;width:auto!important;max-width:none!important} #tabs button{white-space:nowrap!important;width:auto!important;flex:0 0 auto!important}
+          #plist td, #t_proc td, #t_net td, #t_files td, #t_dlls td, #t_reg td, #t_inj td, #t_lol td{white-space:normal!important;overflow-wrap:anywhere;max-width:45vw}</style>
+        <div style="color:#bbb;clear:both;padding-top:6px">
+          Click a PID: process graph (new tab). Click a path, IP, domain or registry key: every process that touched it (new tab).
+          <span style="display:inline-block;width:11px;height:11px;background:#7B56DB;margin:0 4px 0 12px;vertical-align:-1px"></span>in a LOL list (LOLBAS, LOLRMM, HijackLibs, LOLFSaaS)
+          <span style="display:inline-block;width:11px;height:11px;background:#EC9960;margin:0 4px 0 12px;vertical-align:-1px"></span>risk marker (unsigned DLL, remote thread)
+        </div>
+      </html>
+    </panel>
+  </row>
+  <row depends="$tab_ov$">
+    <panel>
+      <title>Activity by type</title>
+      <chart>
+        <search depends="$tab_ov$">
+          <query><![CDATA[| tstats count where `sysmon_index` `sysmon_host($host$)` by EventID | `sysmon_activity` | stats sum(count) AS count by type | sort -count | eval {type}=count | fields - count]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <!-- one series per bar (eval {name}=count) + stacked = each bar gets its own colour from the palette -->
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">none</option>
+        <option name="charting.chart.showDataLabels">all</option>
+        <option name="charting.axisLabelsX.majorLabelVisibility">show</option>
+        <option name="charting.axisTitleX.visibility">collapsed</option>
+        <option name="height">420</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>LOL matches by project</title>
+      <chart>
+        <search depends="$tab_ov$">
+          <query><![CDATA[`sysmon_index` `sysmon_host($host$)` (EventID=1 OR EventID=3 OR EventID=22 OR EventID=7)
+| eval p_img=if(EventID=="1", Image, null()), p_ofn=if(EventID=="1", OriginalFileName, null()), p_dom=case(EventID=="22", QueryName, EventID=="3", DestinationHostname), p_dll=if(EventID=="7", ImageLoaded, null())
+| `lol_file(p_img, p_ofn)` | `lol_domain(p_dom)` | `lol_dll(p_dll)`
+| where isnotnull(LOL) | makemv delim=", " LOL | mvexpand LOL | stats count by LOL | sort -count | eval {LOL}=count | fields - count]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <!-- one series per bar (eval {name}=count) + stacked = each bar gets its own colour from the palette -->
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">none</option>
+        <option name="charting.chart.showDataLabels">all</option>
+        <option name="charting.axisLabelsX.majorLabelVisibility">show</option>
+        <option name="charting.axisTitleX.visibility">collapsed</option>
+        <option name="height">420</option>
+      </chart>
+    </panel>
+  </row>
+  <row depends="$tab_proc$">
+    <panel>
+      <input type="text" token="q_proc" searchWhenChanged="true">
+        <label>Command line contains</label>
+        <default></default>
+      </input>
+      <table id="plist">
+        <search depends="$tab_proc$">
+          <query><![CDATA[`sysmon_index` EventID=1 `sysmon_host($host$)` CommandLine="*$q_proc$*"
+| eval e=floor(_time)-86400, l=floor(_time)+14400
+| `lol_file(Image, OriginalFileName)`
+| table _time CommandLine ProcessId ParentCommandLine ParentProcessId LOL host ProcessGuid ParentProcessGuid e l]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <fields>_time CommandLine ProcessId ParentCommandLine ParentProcessId LOL</fields>
+        <option name="count">50</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">cell</option>
+        <drilldown>
+          <condition field="ProcessId"><link target="_blank">/app/sysmon_process_explorer/process_graph?guid=$row.ProcessGuid|u$&amp;host=$row.host|u$&amp;e=$row.e$&amp;l=$row.l$</link></condition>
+          <condition field="ParentProcessId"><link target="_blank">/app/sysmon_process_explorer/process_graph?guid=$row.ParentProcessGuid|u$&amp;host=$row.host|u$&amp;e=$row.e$&amp;l=$row.l$</link></condition>
+          <condition field="*"></condition>
+        </drilldown>
+        <format type="color" field="LOL"><colorPalette type="expression">case(value!="", "#7B56DB")</colorPalette></format>
+      </table>
+    </panel>
+  </row>
+  <row depends="$tab_net$">
+    <panel>
+      <input type="text" token="q_net" searchWhenChanged="true">
+        <label>IP, hostname or DNS name contains</label>
+        <default></default>
+      </input>
+      <table id="t_net">
+        <search depends="$tab_net$">
+          <query><![CDATA[`sysmon_index` `sysmon_host($host$)` (EventID=3 OR EventID=22) (DestinationIp="*$q_net$*" OR DestinationHostname="*$q_net$*" OR QueryName="*$q_net$*")
+| eval what=if(EventID=="3", "Connection", "DNS"), target=if(EventID=="3", DestinationIp.":".DestinationPort, QueryName),
+    pivot=if(EventID=="3", DestinationIp, QueryName), name=if(EventID=="3", DestinationHostname, QueryResults),
+    dom=if(EventID=="3", DestinationHostname, QueryName)
+| `lol_domain(dom)`
+| stats count min(_time) AS first max(_time) AS last values(name) AS resolved values(LOL) AS LOL first(pivot) AS pivot by what target host Image ProcessId ProcessGuid
+| eval e=floor(first)-86400, l=floor(last)+3600, Process=replace(Image, "^.*\\\\", "")
+| convert ctime(first) ctime(last)
+| sort -count]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <fields>what target resolved Process ProcessId count first last LOL</fields>
+        <option name="count">50</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">cell</option>
+        <drilldown>
+          <condition field="target"><link target="_blank">/app/sysmon_process_explorer/process_pivot?pv=$row.pivot|u$</link></condition>
+          <condition field="ProcessId"><link target="_blank">/app/sysmon_process_explorer/process_graph?guid=$row.ProcessGuid|u$&amp;host=$row.host|u$&amp;e=$row.e$&amp;l=$row.l$</link></condition>
+          <condition field="*"></condition>
+        </drilldown>
+        <format type="color" field="LOL"><colorPalette type="expression">case(value!="", "#7B56DB")</colorPalette></format>
+      </table>
+    </panel>
+  </row>
+  <row depends="$tab_files$">
+    <panel>
+      <input type="text" token="q_files" searchWhenChanged="true">
+        <label>File path contains</label>
+        <default></default>
+      </input>
+      <table id="t_files">
+        <search depends="$tab_files$">
+          <query><![CDATA[`sysmon_index` `sysmon_host($host$)` (EventID=2 OR EventID=11 OR EventID=15 OR EventID=23 OR EventID=26) TargetFilename="*$q_files$*"
+| `sysmon_activity`
+| stats count min(_time) AS first max(_time) AS last by type TargetFilename host Image ProcessId ProcessGuid
+| eval e=floor(first)-86400, l=floor(last)+3600, Process=replace(Image, "^.*\\\\", "")
+| convert ctime(first) ctime(last)
+| sort -last]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <fields>type TargetFilename Process ProcessId count first last</fields>
+        <option name="count">50</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">cell</option>
+        <drilldown>
+          <condition field="TargetFilename"><link target="_blank">/app/sysmon_process_explorer/process_pivot?pv=$row.TargetFilename|u$</link></condition>
+          <condition field="ProcessId"><link target="_blank">/app/sysmon_process_explorer/process_graph?guid=$row.ProcessGuid|u$&amp;host=$row.host|u$&amp;e=$row.e$&amp;l=$row.l$</link></condition>
+          <condition field="*"></condition>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+  <row depends="$tab_dlls$">
+    <panel>
+      <input type="text" token="q_dlls" searchWhenChanged="true">
+        <label>DLL path contains</label>
+        <default></default>
+      </input>
+      <table id="t_dlls">
+        <search depends="$tab_dlls$">
+          <query><![CDATA[`sysmon_index` `sysmon_host($host$)` EventID=7 ImageLoaded="*$q_dlls$*"
+| `lol_dll(ImageLoaded)`
+| stats count dc(ProcessGuid) AS processes values(Signed) AS Signed values(Signature) AS Signature values(LOL) AS LOL values(Image) AS loaded_by by ImageLoaded
+| eval o=case(isnotnull(LOL), 0, Signed=="false", 1, true(), 2) | sort o -processes | fields - o]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="count">50</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">cell</option>
+        <drilldown>
+          <condition field="ImageLoaded"><link target="_blank">/app/sysmon_process_explorer/process_pivot?pv=$row.ImageLoaded|u$</link></condition>
+          <condition field="*"></condition>
+        </drilldown>
+        <format type="color" field="LOL"><colorPalette type="expression">case(value!="", "#7B56DB")</colorPalette></format>
+        <format type="color" field="Signed"><colorPalette type="map">{"false":#EC9960}</colorPalette></format>
+      </table>
+    </panel>
+  </row>
+  <row depends="$tab_reg$">
+    <panel>
+      <input type="text" token="q_reg" searchWhenChanged="true">
+        <label>Registry key contains</label>
+        <default></default>
+      </input>
+      <table id="t_reg">
+        <search depends="$tab_reg$">
+          <query><![CDATA[`sysmon_index` `sysmon_host($host$)` (EventID=12 OR EventID=13 OR EventID=14) TargetObject="*$q_reg$*"
+| stats count min(_time) AS first max(_time) AS last values(EventType) AS action values(Details) AS value by TargetObject host Image ProcessId ProcessGuid
+| eval e=floor(first)-86400, l=floor(last)+3600, Process=replace(Image, "^.*\\\\", "")
+| convert ctime(first) ctime(last)
+| sort -last]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <fields>TargetObject action value Process ProcessId count first last</fields>
+        <option name="count">50</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">cell</option>
+        <drilldown>
+          <condition field="TargetObject"><link target="_blank">/app/sysmon_process_explorer/process_pivot?pv=$row.TargetObject|u$</link></condition>
+          <condition field="ProcessId"><link target="_blank">/app/sysmon_process_explorer/process_graph?guid=$row.ProcessGuid|u$&amp;host=$row.host|u$&amp;e=$row.e$&amp;l=$row.l$</link></condition>
+          <condition field="*"></condition>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+  <row depends="$tab_inj$">
+    <panel>
+      <input type="text" token="q_inj" searchWhenChanged="true">
+        <label>Source or target image contains</label>
+        <default></default>
+      </input>
+      <table id="t_inj">
+        <search depends="$tab_inj$">
+          <query><![CDATA[`sysmon_index` `sysmon_host($host$)` (EventID=8 OR EventID=10) (SourceImage="*$q_inj$*" OR TargetImage="*$q_inj$*")
+| eval kind=if(EventID=="8", "Remote thread", "Process access"), Image=SourceImage, ProcessId=SourceProcessId, ProcessGuid=SourceProcessGuid
+| stats count min(_time) AS first max(_time) AS last values(GrantedAccess) AS GrantedAccess values(StartFunction) AS StartFunction by kind host Image ProcessId ProcessGuid TargetImage
+| eval e=floor(first)-86400, l=floor(last)+3600, Process=replace(Image, "^.*\\\\", "")
+| convert ctime(first) ctime(last)
+| sort kind -count]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <fields>kind Process ProcessId TargetImage GrantedAccess StartFunction count first last</fields>
+        <option name="count">50</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">cell</option>
+        <drilldown>
+          <condition field="ProcessId"><link target="_blank">/app/sysmon_process_explorer/process_graph?guid=$row.ProcessGuid|u$&amp;host=$row.host|u$&amp;e=$row.e$&amp;l=$row.l$</link></condition>
+          <condition field="*"></condition>
+        </drilldown>
+        <format type="color" field="kind"><colorPalette type="map">{"Remote thread":#EC9960}</colorPalette></format>
+      </table>
+    </panel>
+  </row>
+  <row depends="$tab_lol$">
+    <panel>
+      <input type="text" token="q_lol" searchWhenChanged="true">
+        <label>Value, project or entry contains</label>
+        <default></default>
+      </input>
+      <table id="t_lol">
+        <search depends="$tab_lol$">
+          <query><![CDATA[`sysmon_index` `sysmon_host($host$)` (EventID=1 OR EventID=3 OR EventID=22 OR EventID=7)
+| eval p_img=if(EventID=="1", Image, null()), p_ofn=if(EventID=="1", OriginalFileName, null()),
+    p_dom=case(EventID=="22", QueryName, EventID=="3", DestinationHostname), p_dll=if(EventID=="7", ImageLoaded, null())
+| `lol_file(p_img, p_ofn)` | `lol_domain(p_dom)` | `lol_dll(p_dll)`
+| where isnotnull(LOL)
+| eval where=case(EventID=="1", "Process", EventID=="22", "DNS query", EventID=="3", "Connection", EventID=="7", "DLL load"), value=coalesce(p_img, p_dom, p_dll)
+| stats count dc(ProcessGuid) AS processes values(Image) AS by_process values(lol_name) AS entry values(lol_url) AS link by LOL where value
+| eval link=mvfilter(match(link, "^https://"))
+| search value="*$q_lol$*" OR LOL="*$q_lol$*" OR entry="*$q_lol$*"
+| sort LOL -count]]></query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="count">50</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">cell</option>
+        <drilldown>
+          <condition field="value"><link target="_blank">/app/sysmon_process_explorer/process_pivot?pv=$row.value|u$</link></condition>
+          <condition field="link"><link target="_blank">$click.value2|n$</link></condition>
+          <condition field="*"></condition>
+        </drilldown>
+        <format type="color" field="LOL"><colorPalette type="expression">case(value!="", "#7B56DB")</colorPalette></format>
+      </table>
+    </panel>
+  </row>
+</form>

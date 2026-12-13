@@ -1,0 +1,38 @@
+<form version="1.1" theme="dark">
+  <!-- Opened from process_graph with URL token pv = the clicked value (IP, domain, file/DLL path, registry key).
+       Only the value comes from the URL; the field list is fixed here, so the link can't inject SPL. -->
+  <label>Sysmon pivot: every process that touched a value</label>
+  <fieldset submitButton="false">
+    <input type="time" token="t" searchWhenChanged="true">
+      <label>Time</label>
+      <default><earliest>-7d</earliest><latest>now</latest></default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>$pv$</title>
+      <table id="pvt">
+        <search>
+          <query>`sysmon_index` $pv|s$
+| where DestinationIp==$pv|s$ OR QueryName==$pv|s$ OR TargetFilename==$pv|s$ OR ImageLoaded==$pv|s$ OR TargetObject==$pv|s$ OR Image==$pv|s$
+| stats count min(_time) AS first max(_time) AS last values(EventID) AS EventID by host Image ProcessId ProcessGuid
+| eval e=floor(first)-86400, l=floor(last)+3600
+| convert ctime(first) ctime(last)
+| sort -last</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <fields>first last host Image ProcessId EventID count</fields>
+        <option name="count">50</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">cell</option>
+        <drilldown>
+          <condition field="ProcessId">
+            <link target="_blank">/app/sysmon_process_explorer/process_graph?guid=$row.ProcessGuid|u$&amp;host=$row.host|u$&amp;e=$row.e$&amp;l=$row.l$</link>
+          </condition>
+          <condition field="*"></condition>
+        </drilldown>
+      </table>
+      <html><style>#pvt td{white-space:normal!important;overflow-wrap:anywhere}</style><p style="color:#999">Click a PID to open its process graph.</p></html>
+    </panel>
+  </row>
+</form>

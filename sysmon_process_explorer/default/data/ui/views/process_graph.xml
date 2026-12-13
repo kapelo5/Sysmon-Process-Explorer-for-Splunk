@@ -1,0 +1,145 @@
+<form version="1.1" theme="dark" script="process_tree.js" hideFilters="true">
+  <!-- Opened from process_list / process_pivot with URL tokens: guid (focus process), host, e/l (epoch window).
+       Tokens set by process_tree.js: sel/proc (clicked node), tree (quoted GUIDs of the drawn processes, for Timeline).
+       Needs from this app: macro sysmon_activity (exported). -->
+  <label>Sysmon process graph</label>
+  <init>
+    <set token="tab_graph">1</set>
+    <set token="raw_hide">1</set>
+  </init>
+
+  <search id="tree_search">
+    <query>`sysmon_index` host=$host|s$ EventID=1 earliest=$e$ latest=$l$
+| head 20000
+| table ProcessGuid ParentProcessGuid Image ParentImage ProcessId ParentProcessId CommandLine</query>
+  </search>
+  <search id="inj_search">
+    <query>`sysmon_index` host=$host|s$ EventID=8 earliest=$e$ latest=$l$
+| stats count by SourceProcessGuid TargetProcessGuid SourceImage TargetImage</query>
+  </search>
+  <search id="timeline_base" depends="$tab_timeline$">
+    <query><![CDATA[`sysmon_index` host=$host|s$ earliest=$e$ latest=$l$ (ProcessGuid IN ($tree$) OR SourceProcessGuid IN ($tree$) OR TargetProcessGuid IN ($tree$))
+| `sysmon_activity`
+| eval Process=replace(coalesce(SourceImage, Image), "^.*\\\\", "")." (".coalesce(SourceProcessId, ProcessId).")"
+| fields _time Process type item]]></query>
+  </search>
+
+  <row>
+    <panel>
+      <input type="link" token="view" id="viewtabs" searchWhenChanged="true">
+        <label></label>
+        <choice value="graph">Graph</choice>
+        <choice value="timeline">Timeline</choice>
+        <default>graph</default>
+        <change>
+          <condition value="graph">
+            <set token="tab_graph">1</set>
+            <unset token="tab_timeline"></unset>
+          </condition>
+          <condition value="timeline">
+            <unset token="tab_graph"></unset>
+            <set token="tab_timeline">1</set>
+          </condition>
+        </change>
+      </input>
+    </panel>
+  </row>
+
+  <row depends="$tab_graph$">
+    <panel id="gp">
+      <html>
+        <style>
+          #viewtabs,#rawtabs{width:auto!important;max-width:none!important;float:none!important} #viewtabs div,#rawtabs div{flex-wrap:nowrap!important;width:auto!important;max-width:none!important} #viewtabs button,#rawtabs button{white-space:nowrap!important;width:auto!important;flex:0 0 auto!important}
+          #gp{width:62%!important} #sp{width:38%!important}
+          #sp td{white-space:normal!important;overflow-wrap:anywhere}
+          #sp td:first-child{white-space:nowrap!important;overflow-wrap:normal;width:1%}
+          #tl td{white-space:normal!important;overflow-wrap:anywhere}
+          .lg span{display:inline-block;margin-right:14px} .lg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+        </style>
+        <div id="ptree"></div>
+        <div class="lg" style="margin-top:8px;color:#bbb">
+          <span><i style="background:#f8be34"></i>process you opened</span>
+          <span><i style="background:#5ce1f8"></i>other process</span>
+          <span><i style="background:#f58f39"></i>parent started before the loaded window (-24h)</span>
+          <span><i style="background:#111;border:2px solid #fff"></i>selected (shown on the right)</span>
+          <span><i style="background:#e5413b;border-radius:0;height:3px;vertical-align:3px"></i>remote thread injection, arrow = target (EventID 8)</span>
+          <span><b style="display:inline-block;width:14px;text-align:center;border:1px solid #888;border-radius:3px;background:#333;margin-right:5px">+</b>may have hidden siblings: click to search the parent's other children (-7d)</span>
+          <span><b style="display:inline-block;padding:0 3px;border:1px solid #888;border-radius:3px;background:#333;margin-right:5px">&#9656;N</b>N child processes not drawn: click to show them</span>
+        </div>
+      </html>
+    </panel>
+    <panel id="sp" depends="$sel$">
+      <title>$proc$</title>
+      <input type="link" token="rawv" id="rawtabs" searchWhenChanged="true">
+        <label></label>
+        <choice value="hide">Details</choice>
+        <choice value="show">Raw event</choice>
+        <default>hide</default>
+        <change>
+          <condition value="hide">
+            <set token="raw_hide">1</set>
+            <unset token="raw_show"></unset>
+          </condition>
+          <condition value="show">
+            <unset token="raw_hide"></unset>
+            <set token="raw_show">1</set>
+          </condition>
+        </change>
+      </input>
+      <table depends="$raw_hide$">
+        <search>
+          <query>`sysmon_index` EventID=1 ProcessGuid=$sel|s$ earliest=$e$ latest=$l$
+| head 1
+| table _time host User IntegrityLevel Image CommandLine CurrentDirectory ParentImage ParentCommandLine Hashes ProcessGuid
+| eval _time=strftime(_time,"%F %T")
+| transpose | rename column as field, "row 1" as value</query>
+        </search>
+        <option name="wrap">true</option>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+      </table>
+      <event depends="$raw_show$">
+        <search depends="$raw_show$">
+          <query>`sysmon_index` EventID=1 ProcessGuid=$sel|s$ earliest=$e$ latest=$l$ | head 1</query>
+        </search>
+        <option name="type">list</option>
+        <option name="list.drilldown">none</option>
+        <option name="count">1</option>
+      </event>
+      <table>
+        <title>Process activity from Sysmon logs</title>
+        <search>
+          <query><![CDATA[`sysmon_index` (ProcessGuid=$sel|s$ OR SourceProcessGuid=$sel|s$ OR TargetProcessGuid=$sel|s$) EventID!=1 EventID!=5 earliest=$e$ latest=$l$
+| `sysmon_activity`
+| stats dc(item) as count values(item) as items by type
+| sort type]]></query>
+        </search>
+        <option name="wrap">true</option>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+
+  <row depends="$tab_timeline$">
+    <panel>
+      <title>Timeline of every process in the graph</title>
+      <chart>
+        <search base="timeline_base">
+          <query>timechart count by type</query>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="height">220</option>
+      </chart>
+      <table id="tl">
+        <search base="timeline_base">
+          <query>sort 0 _time | table _time Process type item</query>
+        </search>
+        <option name="wrap">true</option>
+        <option name="count">50</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

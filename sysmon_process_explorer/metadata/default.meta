@@ -1,0 +1,4 @@
+# Everyone can read the app; only admins change it. Objects stay inside this app (no export).
+[]
+access = read : [ * ], write : [ admin ]
+export = none

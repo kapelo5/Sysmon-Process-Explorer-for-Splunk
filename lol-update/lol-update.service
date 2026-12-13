@@ -1,0 +1,10 @@
+[Unit]
+Description=Rebuild Splunk lookup lol.csv from LOLBAS, LOLRMM, HijackLibs and LOLFSaaS feeds
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/bin/lol-update.py
+# a feed that hangs (slow block page, half-open proxy) must not hang the unit forever
+TimeoutStartSec=15min
